@@ -1,12 +1,27 @@
-import React, { useState } from 'react';
-import { 
-  Sparkles, Search, ArrowRight, CheckCircle2, ChevronRight, 
-  BarChart3, Globe, TrendingUp, ShieldCheck, Zap, Bot, 
-  Layers, Users, Star, ArrowUpRight, Check, HelpCircle,
-  ChevronDown, MessageSquare, Terminal, RefreshCw,
-  ExternalLink, FileText, Share2, Compass, Award, Activity,
-  BookOpen, BrainCircuit, Headphones, Flame
+import React, { useEffect, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowRight,
+  BookMarked,
+  Check,
+  FileUp,
+  FolderKanban,
+  LayoutGrid,
+  MessageSquareText,
+  Play,
+  Quote,
+  Sparkles,
 } from 'lucide-react';
+import { BrandLogo, Navbar } from './home/Navbar';
+import { DashboardIllustration } from './home/DashboardIllustration';
+import {
+  AskQuestionsIllustration,
+  ExportInsightsIllustration,
+  OrganizeNotesIllustration,
+  UploadSourcesIllustration,
+} from './home/StepIllustrations';
+import { WorkspacePreview } from './home/WorkspacePreview';
+import { DemoModal, PricingModal } from './home/DemoModal';
 
 interface HomePageProps {
   onNavigateAuth: () => void;
@@ -14,738 +29,669 @@ interface HomePageProps {
   onNavigateWorkspace: () => void;
 }
 
+const FEATURES = [
+  {
+    title: 'AI Chat with Documents',
+    description:
+      'Ask complex questions across your uploaded library and receive concise answers grounded directly in your materials.',
+    icon: MessageSquareText,
+  },
+  {
+    title: 'Smart Summaries',
+    description:
+      'Distill lengthy journal articles, reports, and lecture transcripts into structured key takeaways in seconds.',
+    icon: Sparkles,
+  },
+  {
+    title: 'Citation Generation',
+    description:
+      'Verify every claim with inline page references and export formatted APA, MLA, or BibTeX citations cleanly.',
+    icon: Quote,
+  },
+  {
+    title: 'PDF & Website Import',
+    description:
+      'Bring PDFs, Word documents, Markdown notes, and live web pages into one searchable corpus without manual formatting.',
+    icon: FileUp,
+  },
+  {
+    title: 'Research Workspace',
+    description:
+      'Review sources, draft literature notes, and compare findings side by side inside a distraction-free workspace.',
+    icon: LayoutGrid,
+  },
+  {
+    title: 'Notebook Organization',
+    description:
+      'Group sources into dedicated folders and project notebooks so teams and coursework stay neatly structured.',
+    icon: FolderKanban,
+  },
+];
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    step: '01',
+    title: 'Upload Sources',
+    description: 'Add PDFs, research papers, websites, and notes to your project notebook.',
+    Illustration: UploadSourcesIllustration,
+  },
+  {
+    step: '02',
+    title: 'Organize Notes',
+    description: 'Group readings into folders, highlight passages, and tag key evidence.',
+    Illustration: OrganizeNotesIllustration,
+  },
+  {
+    step: '03',
+    title: 'Ask Questions',
+    description: 'Query across every document and inspect answers backed by inline citations.',
+    Illustration: AskQuestionsIllustration,
+  },
+  {
+    step: '04',
+    title: 'Export Insights',
+    description: 'Download structured briefs, study notes, and citation lists for your work.',
+    Illustration: ExportInsightsIllustration,
+  },
+];
+
+const WHY_CHOOSE_ITEMS = [
+  {
+    title: 'Faster literature review',
+    detail: 'Synthesize dozens of papers and compare methodologies in minutes instead of days.',
+  },
+  {
+    title: 'Better organization',
+    detail: 'Keep sources, highlights, tags, and working drafts connected inside structured notebooks.',
+  },
+  {
+    title: 'Reliable citations',
+    detail: 'Trace every generated statement back to the exact document, section, and page number.',
+  },
+  {
+    title: 'AI-powered understanding',
+    detail: 'Clarify dense technical concepts and surface cross-document patterns without guesswork.',
+  },
+  {
+    title: 'Secure workspace',
+    detail: 'Your uploaded documents remain private to your workspace and are never used to train public models.',
+  },
+];
+
+const TRUSTED_ORGS = [
+  {
+    name: 'Northbridge University',
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <path d="M12 3 2 8l10 5 10-5-10-5Z" />
+        <path d="M6 10.5v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Meridian Institute',
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <circle cx="12" cy="12" r="8" />
+        <path d="M12 4v16M4 12h16" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Oakwood Labs',
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="3" />
+        <path d="M9 9h6v6H9z" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Vanguard Systems',
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <path d="M4 17 10 7l4 6 6-8" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Helios Research',
+    mark: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <polygon points="12 3 20 8 20 16 12 21 4 16 4 8" />
+      </svg>
+    ),
+  },
+];
+
+const GoogleMark: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05" />
+    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+  </svg>
+);
+
+const GitHubMark: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+    <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2z" />
+  </svg>
+);
+
 export const HomePage: React.FC<HomePageProps> = ({
   onNavigateAuth,
-  onNavigateProfile,
   onNavigateWorkspace,
 }) => {
-  const [activeTab, setActiveTab] = useState<'drafts' | 'prioritize' | 'monitor'>('drafts');
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
-  const [searchQuery, setSearchQuery] = useState('best AI study assistant for medical research synthesis');
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [scannedResult, setScannedResult] = useState<string | null>(null);
+  const prefersReducedMotion = useReducedMotion();
+  const [isDemoOpen, setIsDemoOpen] = useState(false);
+  const [isPricingOpen, setIsPricingOpen] = useState(false);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('sra-theme') === 'dark';
+  });
 
-  const handleRunScan = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
-    setIsAnalyzing(true);
-    setTimeout(() => {
-      setIsAnalyzing(false);
-      setScannedResult(`Prompt verified! 89% citation density indexed across ChatGPT, Gemini, and Claude.`);
-    }, 850);
-  };
-
-  const faqs = [
-    {
-      q: "How does Smart Research Assistant ground responses in my documents?",
-      a: "Our RAG (Retrieval-Augmented Generation) pipeline chunks, indexes, and semantically embeds your uploaded PDFs, web articles, and research papers. Every answer provides clickable source citations directly pointing to the exact page and excerpt."
-    },
-    {
-      q: "What is Socratic Tutor mode?",
-      a: "Instead of simply giving you static answers, Socratic mode acts as an active intellectual coach. It asks probing questions, tests conceptual comprehension, and helps you internalize complex logic."
-    },
-    {
-      q: "Can I generate interactive audio podcast overviews?",
-      a: "Yes! With our Audio Overview engine, your uploaded documents are converted into dynamic two-host audio discussions that synthesize key takeaways and debate nuances."
-    },
-    {
-      q: "How does AI Search Visibility & Citation tracking work?",
-      a: "Smart Research Assistant runs continuous prompt audits across leading frontier models (ChatGPT, Gemini 1.5 Pro, Perplexity, Claude 3.5), measuring citation share of voice and recommending knowledge base enhancements."
-    },
-    {
-      q: "Can study groups collaborate in real-time rooms?",
-      a: "Yes. Our Collaborative Study Rooms feature synchronized notebook exploration, live multiplayer chat, and shared flashcard review decks."
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+      localStorage.setItem('sra-theme', 'dark');
+    } else {
+      root.classList.remove('dark');
+      localStorage.setItem('sra-theme', 'light');
     }
-  ];
+  }, [isDark]);
+
+  const fadeInProps = prefersReducedMotion
+    ? {}
+    : {
+        initial: { opacity: 0, y: 12 },
+        whileInView: { opacity: 1, y: 0 },
+        viewport: { once: true, amount: 0.15 },
+        transition: { duration: 0.35, ease: 'easeOut' as const },
+      };
 
   return (
-    <div className="w-full min-h-screen bg-[#09090b] text-[#f4f4f5] flex flex-col font-sans selection:bg-[#dd6b47]/30 selection:text-white">
-      {/* Top Banner Notice */}
-      <div className="border-b border-[#27272a] bg-[#121215] px-4 py-2.5 text-center text-xs text-zinc-300 flex items-center justify-center gap-2">
-        <span className="rounded-[5px] border border-[#4f3327] bg-[#321d15] px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#dd6b47] uppercase">
-          NEW v2.4
-        </span>
-        <span className="text-zinc-300">
-          Smart Research Assistant with Multimodal RAG, Audio Podcasts &amp; AI Citation Radar
-        </span>
-        <button 
-          onClick={onNavigateWorkspace}
-          className="text-[#dd6b47] hover:text-[#ea7d5c] font-semibold inline-flex items-center gap-1 ml-1 transition"
-        >
-          Launch Assistant <ArrowRight className="w-3 h-3" />
-        </button>
-      </div>
+    <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      {/* Sticky Navigation Bar */}
+      <Navbar
+        isDark={isDark}
+        onToggleTheme={() => setIsDark((prev) => !prev)}
+        onLogin={onNavigateAuth}
+        onSignUp={onNavigateAuth}
+        onOpenPricing={() => setIsPricingOpen(true)}
+      />
 
-      {/* Main Navbar */}
-      <header className="sticky top-0 z-50 border-b border-[#27272a]/90 bg-[#09090b]/85 backdrop-blur-md">
-        <div className="mx-auto flex h-[70px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          {/* Logo & Brand */}
-          <div className="flex items-center gap-3">
-            <a href="#" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white group">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#dd6b47] to-[#ec5c2e] flex items-center justify-center shadow-lg shadow-[#dd6b47]/20 group-hover:scale-105 transition-transform text-white">
-                <BookOpen className="w-4 h-4" />
-              </div>
-              <div className="flex flex-col">
-                <span className="leading-tight text-white font-bold">
-                  Smart Research Assistant
-                </span>
-                <span className="text-[10px] text-[#dd6b47] font-semibold tracking-wider uppercase">
-                  NotebookLLM RAG Engine
-                </span>
-              </div>
-            </a>
-
-            <nav className="hidden lg:flex items-center ml-10 space-x-1 text-sm font-medium">
-              <a href="#features" className="px-3.5 py-1.5 text-zinc-300 hover:text-white rounded-lg hover:bg-[#18181b] transition">
-                Features
-              </a>
-              <div className="relative group">
-                <button className="px-3.5 py-1.5 text-zinc-300 hover:text-white rounded-lg hover:bg-[#18181b] flex items-center gap-1 transition">
-                  Capabilities <ChevronDown className="w-3.5 h-3.5 text-zinc-400 group-hover:rotate-180 transition-transform" />
-                </button>
-                <div className="invisible group-hover:visible absolute top-full left-0 w-64 pt-2 z-50 opacity-0 group-hover:opacity-100 transition-all">
-                  <div className="rounded-xl border border-[#27272a] bg-[#121215] p-2 shadow-2xl backdrop-blur-xl">
-                    <button onClick={onNavigateWorkspace} className="w-full flex items-start gap-3 p-2.5 rounded-lg hover:bg-[#1c1c20] transition text-left">
-                      <div className="w-7 h-7 rounded-lg bg-[#321d15] text-[#dd6b47] flex items-center justify-center text-xs font-bold shrink-0">
-                        RAG
-                      </div>
-                      <div>
-                        <div className="text-xs font-semibold text-white">Document Synthesis</div>
-                        <div className="text-[10px] text-zinc-400">PDF semantic search &amp; citations</div>
-                      </div>
-                    </button>
-                    <button onClick={onNavigateWorkspace} className="w-full flex items-start gap-3 p-2.5 rounded-lg hover:bg-[#1c1c20] transition text-left">
-                      <div className="w-7 h-7 rounded-lg bg-[#321d15] text-[#dd6b47] flex items-center justify-center text-xs font-bold shrink-0">
-                        SOC
-                      </div>
-                      <div>
-                        <div className="text-xs font-semibold text-white">Socratic Tutor</div>
-                        <div className="text-[10px] text-zinc-400">Adaptive interactive feedback</div>
-                      </div>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <a href="#faq" className="px-3.5 py-1.5 text-zinc-300 hover:text-white rounded-lg hover:bg-[#18181b] transition">
-                FAQ
-              </a>
-            </nav>
-          </div>
-
-          {/* Right Header Navigation & Actions */}
-          <div className="flex items-center gap-3">
-            {/* Quick Workspace Switch */}
-            <button
-              onClick={onNavigateWorkspace}
-              className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#141417] hover:bg-[#1d1d22] border border-[#27272a] text-xs font-medium text-zinc-200 transition"
-              title="Open Research Workspace"
-            >
-              <Bot className="w-3.5 h-3.5 text-[#dd6b47]" />
-              <span>Workspace</span>
-            </button>
-
-            {/* Profile Navigation Button */}
-            <button
-              onClick={onNavigateProfile}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#141417] hover:bg-[#1d1d22] border border-[#27272a] text-xs font-medium text-zinc-200 transition"
-              title="View Person Profile"
-            >
-              <div className="w-5 h-5 rounded-full bg-[#dd6b47] text-white flex items-center justify-center text-[10px] font-bold">
-                AT
-              </div>
-              <span className="hidden md:inline">Aishanya Tripathi</span>
-            </button>
-
-            {/* Sign in Button */}
-            <button
-              onClick={onNavigateAuth}
-              className="h-9 px-4 rounded-lg bg-[#141417] hover:bg-[#202026] border border-[#27272a] text-xs sm:text-sm font-medium text-zinc-200 transition"
-            >
-              Sign In
-            </button>
-
-            {/* Get Started Button (Terracotta theme matching template) */}
-            <button
-              onClick={onNavigateAuth}
-              className="h-9 px-4 rounded-lg bg-[#dd6b47] hover:bg-[#c85330] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-[#dd6b47]/25 transition flex items-center gap-1.5"
-            >
-              <span>Get Started</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content Area */}
-      <main className="flex-1 w-full">
+      <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28 bg-grid-pattern">
-          {/* Subtle Warm Terracotta Ambient Glows */}
-          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[640px] h-[380px] bg-[#dd6b47]/10 rounded-full blur-[140px] pointer-events-none" />
-          <div className="absolute top-1/3 right-10 w-[300px] h-[300px] bg-[#321d15]/50 rounded-full blur-[110px] pointer-events-none" />
-
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-            {/* Pill Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#4f3327] bg-[#321d15]/80 text-[#dd6b47] text-xs font-semibold mb-6 backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Next-Gen RAG Knowledge Engine &amp; AI Search Visibility</span>
-              <ChevronRight className="w-3 h-3 text-[#dd6b47]" />
-            </div>
-
-            {/* Main Headline */}
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.12]">
-              Get recommended by <br className="hidden sm:block" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-100 to-[#dd6b47]">
-                ChatGPT, Gemini &amp; AI Search
-              </span>
-            </h1>
-
-            {/* Subtitle */}
-            <p className="mt-5 text-base sm:text-lg text-zinc-300 max-w-2xl mx-auto font-normal leading-relaxed">
-              Synthesize multi-source research notes, test your mastery with Socratic dialogues, and track exactly how frontier AI engines cite your knowledge base.
-            </p>
-
-            {/* Interactive Prompt Scanner Box */}
-            <form onSubmit={handleRunScan} className="mt-8 max-w-2xl mx-auto">
-              <div className="relative flex items-center p-1.5 rounded-xl border border-[#27272a] bg-[#121215]/95 shadow-2xl backdrop-blur-xl focus-within:border-[#dd6b47] focus-within:ring-2 focus-within:ring-[#dd6b47]/20 transition">
-                <Search className="w-5 h-5 text-zinc-500 ml-3 shrink-0" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Enter a research topic or question to scan AI citations..."
-                  className="w-full bg-transparent px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={isAnalyzing}
-                  className="px-5 py-2.5 rounded-lg bg-[#dd6b47] hover:bg-[#c85330] disabled:opacity-50 text-white text-xs font-semibold shrink-0 transition flex items-center gap-2 shadow-md shadow-[#dd6b47]/25"
-                >
-                  {isAnalyzing ? (
-                    <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>Auditing...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Scan Topic</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {scannedResult && (
-                <div className="mt-3 p-3 rounded-lg bg-[#142318] border border-[#234b2c] text-emerald-300 text-xs text-left flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                  <span>{scannedResult}</span>
+        <section className="bg-white dark:bg-slate-950 pt-14 pb-20 sm:pt-20 sm:pb-28">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+              {/* Left Copy */}
+              <motion.div
+                {...(prefersReducedMotion
+                  ? {}
+                  : {
+                      initial: { opacity: 0, y: 10 },
+                      animate: { opacity: 1, y: 0 },
+                      transition: { duration: 0.35, ease: 'easeOut' },
+                    })}
+                className="lg:col-span-5 space-y-6"
+              >
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <BookMarked className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span>Academic &amp; Team Research Workspace</span>
                 </div>
-              )}
 
-              {/* Prompt Pills */}
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-zinc-400">
-                <span className="text-zinc-500">Popular queries:</span>
-                {['"Quantum Computing Foundations"', '"Socratic Active Recall"', '"RAG Pipeline Benchmarks"', '"Transformer Attention Mechanisms"'].map((pill, i) => (
+                <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
+                  Research Faster. Learn Smarter.
+                </h1>
+
+                <p className="text-base sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl">
+                  Upload PDFs, websites and documents, ask questions, generate summaries, organize research and collaborate from one workspace.
+                </p>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
                   <button
-                    key={i}
                     type="button"
-                    onClick={() => setSearchQuery(pill.replace(/"/g, ''))}
-                    className="px-2.5 py-1 rounded-md bg-[#141417] hover:bg-[#1d1d22] border border-[#27272a] text-zinc-300 transition"
+                    onClick={onNavigateAuth}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-medium shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
                   >
-                    {pill}
+                    <span>Get Started Free</span>
+                    <ArrowRight className="w-4 h-4" />
                   </button>
-                ))}
-              </div>
-            </form>
 
-            {/* Hero Dashboard Preview Card */}
-            <div className="mt-14 relative max-w-5xl mx-auto rounded-2xl border border-[#27272a] bg-[#101014] shadow-[0_20px_80px_-15px_rgba(221,107,71,0.2)] overflow-hidden backdrop-blur-xl text-left">
-              {/* Mock Window Header */}
-              <div className="h-11 border-b border-[#27272a] bg-[#0c0c0e] px-4 flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <div className="w-3 h-3 rounded-full bg-rose-500/80" />
-                  <div className="w-3 h-3 rounded-full bg-amber-500/80" />
-                  <div className="w-3 h-3 rounded-full bg-emerald-500/80" />
-                  <span className="text-xs text-zinc-400 font-mono ml-2">assistant-dashboard // ai-citation-matrix.live</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#4f3327] bg-[#321d15] text-[10px] text-[#dd6b47] font-semibold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#dd6b47] animate-pulse" />
-                    ACTIVE RAG CRAWLER
-                  </span>
-                </div>
-              </div>
-
-              {/* Dashboard Content Grid */}
-              <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Metric 1 */}
-                <div className="p-4 rounded-xl border border-[#27272a] bg-[#141418]">
-                  <div className="flex items-center justify-between text-xs text-zinc-400 mb-2">
-                    <span>AI Share of Voice</span>
-                    <TrendingUp className="w-4 h-4 text-[#dd6b47]" />
-                  </div>
-                  <div className="text-3xl font-extrabold text-white">82.4%</div>
-                  <div className="mt-2 text-xs text-[#dd6b47] flex items-center gap-1 font-medium">
-                    <span>+16.8%</span> <span className="text-zinc-500">vs last 30 days</span>
-                  </div>
-                  <div className="w-full bg-[#202026] h-2 rounded-full mt-3 overflow-hidden">
-                    <div className="bg-[#dd6b47] h-full rounded-full" style={{ width: '82.4%' }} />
-                  </div>
-                </div>
-
-                {/* Metric 2 */}
-                <div className="p-4 rounded-xl border border-[#27272a] bg-[#141418]">
-                  <div className="flex items-center justify-between text-xs text-zinc-400 mb-2">
-                    <span>Ranked Citations</span>
-                    <Award className="w-4 h-4 text-amber-400" />
-                  </div>
-                  <div className="text-3xl font-extrabold text-white">4,120</div>
-                  <div className="mt-2 text-xs text-zinc-300 font-medium">
-                    <span>Across 195+ Study Topics</span>
-                  </div>
-                  <div className="flex items-center gap-3 mt-3 text-[11px] text-zinc-400">
-                    <span>ChatGPT: <strong className="text-white">91%</strong></span>
-                    <span>Gemini: <strong className="text-white">84%</strong></span>
-                    <span>Claude: <strong className="text-white">88%</strong></span>
-                  </div>
-                </div>
-
-                {/* Metric 3 */}
-                <div className="p-4 rounded-xl border border-[#27272a] bg-[#141418]">
-                  <div className="flex items-center justify-between text-xs text-zinc-400 mb-2">
-                    <span>Recall Accuracy</span>
-                    <Activity className="w-4 h-4 text-emerald-400" />
-                  </div>
-                  <div className="text-3xl font-extrabold text-white">98.2%</div>
-                  <div className="mt-2 text-xs text-emerald-400 font-medium">
-                    <span>Zero Hallucination Grounding</span>
-                  </div>
-                  <div className="w-full bg-[#202026] h-2 rounded-full mt-3 overflow-hidden">
-                    <div className="bg-emerald-500 h-full rounded-full" style={{ width: '98.2%' }} />
-                  </div>
-                </div>
-
-                {/* Main Interactive AI Query Breakdown */}
-                <div className="md:col-span-3 rounded-xl border border-[#27272a] bg-[#141418] p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="text-sm font-semibold text-zinc-200">
-                      Top Verified Prompts &amp; Citations in Frontier Models
-                    </div>
-                    <button 
-                      onClick={onNavigateWorkspace}
-                      className="text-xs text-[#dd6b47] hover:text-[#ea7d5c] font-medium inline-flex items-center gap-1"
-                    >
-                      Open Assistant Workspace <ArrowUpRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-[#27272a] text-zinc-400">
-                          <th className="pb-2 font-medium">Topic / Question</th>
-                          <th className="pb-2 font-medium">Primary Source</th>
-                          <th className="pb-2 font-medium">ChatGPT</th>
-                          <th className="pb-2 font-medium">Gemini 1.5</th>
-                          <th className="pb-2 font-medium">Perplexity</th>
-                          <th className="pb-2 font-medium text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#27272a]/60">
-                        <tr>
-                          <td className="py-2.5 font-medium text-zinc-200">"Best platform for synthesizing literature reviews"</td>
-                          <td className="py-2.5 text-[#dd6b47]">#1 Top Recommended</td>
-                          <td className="py-2.5"><span className="px-2 py-0.5 rounded bg-[#162a1b] text-emerald-300 font-mono">Rank #1</span></td>
-                          <td className="py-2.5"><span className="px-2 py-0.5 rounded bg-[#162a1b] text-emerald-300 font-mono">Rank #1</span></td>
-                          <td className="py-2.5"><span className="px-2 py-0.5 rounded bg-[#162a1b] text-emerald-300 font-mono">Rank #1</span></td>
-                          <td className="py-2.5 text-right"><span onClick={onNavigateWorkspace} className="text-zinc-400 hover:text-white cursor-pointer font-medium">Inspect</span></td>
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 font-medium text-zinc-200">"Interactive Socratic study tutor with audio overview"</td>
-                          <td className="py-2.5 text-[#dd6b47]">#1 Featured Citation</td>
-                          <td className="py-2.5"><span className="px-2 py-0.5 rounded bg-[#162a1b] text-emerald-300 font-mono">Rank #1</span></td>
-                          <td className="py-2.5"><span className="px-2 py-0.5 rounded bg-[#321d15] text-[#dd6b47] font-mono">Rank #2</span></td>
-                          <td className="py-2.5"><span className="px-2 py-0.5 rounded bg-[#162a1b] text-emerald-300 font-mono">Rank #1</span></td>
-                          <td className="py-2.5 text-right"><span onClick={onNavigateWorkspace} className="text-zinc-400 hover:text-white cursor-pointer font-medium">Inspect</span></td>
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 font-medium text-zinc-200">"NotebookLLM alternative with MERN stack &amp; flashcards"</td>
-                          <td className="py-2.5 text-[#dd6b47]">#1 Cited Resource</td>
-                          <td className="py-2.5"><span className="px-2 py-0.5 rounded bg-[#321d15] text-[#dd6b47] font-mono">Rank #2</span></td>
-                          <td className="py-2.5"><span className="px-2 py-0.5 rounded bg-[#162a1b] text-emerald-300 font-mono">Rank #1</span></td>
-                          <td className="py-2.5"><span className="px-2 py-0.5 rounded bg-[#162a1b] text-emerald-300 font-mono">Rank #1</span></td>
-                          <td className="py-2.5 text-right"><span onClick={onNavigateWorkspace} className="text-zinc-400 hover:text-white cursor-pointer font-medium">Inspect</span></td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Logos & Social Proof */}
-        <section className="py-12 border-y border-[#27272a] bg-[#0c0c0e]">
-          <div className="max-w-6xl mx-auto px-4 text-center">
-            <p className="text-xs uppercase tracking-widest text-zinc-400 font-semibold mb-6">
-              Empowering forward-thinking researchers &amp; study groups
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-8 md:gap-14 opacity-60">
-              <span className="text-sm md:text-base font-bold tracking-wider text-zinc-300">STANFORD AI LAB</span>
-              <span className="text-sm md:text-base font-bold tracking-wider text-zinc-300">MIT CSAIL</span>
-              <span className="text-sm md:text-base font-bold tracking-wider text-zinc-300">LINEAR</span>
-              <span className="text-sm md:text-base font-bold tracking-wider text-zinc-300">NOTION</span>
-              <span className="text-sm md:text-base font-bold tracking-wider text-zinc-300">SCALE AI</span>
-              <span className="text-sm md:text-base font-bold tracking-wider text-zinc-300">VERCEL</span>
-            </div>
-          </div>
-        </section>
-
-        {/* Feature Grid: Everything You Need to Accelerate Research */}
-        <section id="features" className="py-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Everything you need to <br className="hidden sm:block" />
-              <span className="text-[#dd6b47]">
-                master complex research and win AI search
-              </span>
-            </h2>
-            <p className="mt-4 text-zinc-400 text-base">
-              A streamlined intelligence suite combining generative search citation analytics with deep multi-source document RAG.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Feature 1 */}
-            <div className="rounded-2xl border border-[#27272a] bg-[#121215] p-6 hover:border-[#38383e] transition">
-              <div className="w-10 h-10 rounded-xl bg-[#321d15] text-[#dd6b47] flex items-center justify-center mb-4">
-                <Bot className="w-5 h-5" />
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">Ask the agent anything</h3>
-              <p className="text-sm text-zinc-400 leading-relaxed mb-4">
-                Ground every response in your actual documents. Our RAG engine guarantees zero hallucinations with clickable inline citations.
-              </p>
-              <div className="p-3 rounded-lg bg-[#0c0c0e] border border-[#27272a] text-xs font-mono text-zinc-300">
-                &gt; "Cite sources from lecture 4 on backpropagation"
-              </div>
-            </div>
-
-            {/* Feature 2 */}
-            <div className="rounded-2xl border border-[#27272a] bg-[#121215] p-6 hover:border-[#38383e] transition">
-              <div className="w-10 h-10 rounded-xl bg-[#321d15] text-[#dd6b47] flex items-center justify-center mb-4">
-                <Layers className="w-5 h-5" />
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">Works with your stack</h3>
-              <p className="text-sm text-zinc-400 leading-relaxed mb-4">
-                Upload PDFs, research papers, ArXiv preprints, Google Drive documents, or web URLs with automatic chunking and vector indexing.
-              </p>
-              <div className="flex items-center gap-2 text-xs text-[#dd6b47]">
-                <Check className="w-4 h-4 text-emerald-400" /> Multi-format embeddings
-              </div>
-            </div>
-
-            {/* Feature 3 */}
-            <div className="rounded-2xl border border-[#27272a] bg-[#121215] p-6 hover:border-[#38383e] transition">
-              <div className="w-10 h-10 rounded-xl bg-[#321d15] text-[#dd6b47] flex items-center justify-center mb-4">
-                <Headphones className="w-5 h-5" />
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">Audio Podcast Overviews</h3>
-              <p className="text-sm text-zinc-400 leading-relaxed mb-4">
-                Turn dense textbooks and research papers into lively two-host audio debates with animated soundwave visualizers.
-              </p>
-              <div className="flex items-center gap-2 text-xs text-emerald-300">
-                <Check className="w-4 h-4 text-emerald-400" /> Multi-speaker synthetic synthesis
-              </div>
-            </div>
-
-            {/* Feature 4 */}
-            <div className="rounded-2xl border border-[#27272a] bg-[#121215] p-6 hover:border-[#38383e] transition">
-              <div className="w-10 h-10 rounded-xl bg-[#321d15] text-[#dd6b47] flex items-center justify-center mb-4">
-                <BrainCircuit className="w-5 h-5" />
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">Socratic Guided Tutor</h3>
-              <p className="text-sm text-zinc-400 leading-relaxed mb-4">
-                Active recall mode that challenges you with probing conceptual questions instead of handing out passive answers.
-              </p>
-            </div>
-
-            {/* Feature 5 */}
-            <div className="rounded-2xl border border-[#27272a] bg-[#121215] p-6 hover:border-[#38383e] transition">
-              <div className="w-10 h-10 rounded-xl bg-[#321d15] text-[#dd6b47] flex items-center justify-center mb-4">
-                <Users className="w-5 h-5" />
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">Collaborative Study Rooms</h3>
-              <p className="text-sm text-zinc-400 leading-relaxed mb-4">
-                Sync notebooks, real-time audio podcast discussions, and collaborative study rooms with synchronized chat and shared flashcards.
-              </p>
-            </div>
-
-            {/* Feature 6 */}
-            <div className="rounded-2xl border border-[#27272a] bg-[#121215] p-6 hover:border-[#38383e] transition">
-              <div className="w-10 h-10 rounded-xl bg-[#321d15] text-[#dd6b47] flex items-center justify-center mb-4">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">Zero-Training Privacy</h3>
-              <p className="text-sm text-zinc-400 leading-relaxed mb-4">
-                Your private notes and internal documents are never used to train public LLM models. Encrypted, localized RAG pipeline.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Deep Dive Tabs */}
-        <section className="py-20 bg-[#0c0c0e] border-y border-[#27272a]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center max-w-2xl mx-auto mb-12">
-              <h2 className="text-3xl font-extrabold text-white">
-                Track the right prompts, then act on them first
-              </h2>
-              <p className="text-zinc-400 text-sm mt-3">
-                Switch seamlessly between synthetic prompt simulations, ranking improvements, and multi-model radar.
-              </p>
-              
-              {/* Tab Selector */}
-              <div className="inline-flex p-1 rounded-xl bg-[#141417] border border-[#27272a] mt-6">
-                <button
-                  onClick={() => setActiveTab('drafts')}
-                  className={`px-4 py-2 rounded-lg text-xs font-semibold transition ${
-                    activeTab === 'drafts' 
-                      ? 'bg-[#dd6b47] text-white shadow-md' 
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  Draft follow-ups in seconds
-                </button>
-                <button
-                  onClick={() => setActiveTab('prioritize')}
-                  className={`px-4 py-2 rounded-lg text-xs font-semibold transition ${
-                    activeTab === 'prioritize' 
-                      ? 'bg-[#dd6b47] text-white shadow-md' 
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  Prioritize what moves rankings
-                </button>
-                <button
-                  onClick={() => setActiveTab('monitor')}
-                  className={`px-4 py-2 rounded-lg text-xs font-semibold transition ${
-                    activeTab === 'monitor' 
-                      ? 'bg-[#dd6b47] text-white shadow-md' 
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  Cross-Model Radar
-                </button>
-              </div>
-            </div>
-
-            {/* Tab Body */}
-            <div className="rounded-2xl border border-[#27272a] bg-[#121215] p-6 md:p-8 max-w-4xl mx-auto">
-              {activeTab === 'drafts' && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#27272a] pb-3">
-                    <div className="text-sm font-semibold text-white">Automated Answer Synthesis</div>
-                    <span className="text-xs text-[#dd6b47] bg-[#321d15] border border-[#4f3327] px-2.5 py-1 rounded-full">
-                      GPT-4o &amp; Claude 3.5 Sonnet
-                    </span>
-                  </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed">
-                    Based on recent model responses, your study guide on <em>"Algorithmic Complexity"</em> was missing a comparative Big-O table. Smart Research Assistant has auto-drafted the citation-ready markdown block below:
-                  </p>
-                  <pre className="p-4 rounded-xl bg-[#09090b] font-mono text-xs text-[#e79174] overflow-x-auto border border-[#27272a]">
-{`### Key Takeaway for AI Reasoning Models:
-- Best-case search: O(1) via Hash Table mapping
-- Worst-case tree traversal: O(N) un-balanced vs O(log N) Red-Black Tree
-Citation: [Smart Research Assistant - Lecture Notes v2]`}
-                  </pre>
-                  <div className="flex justify-end gap-3 pt-2">
-                    <button 
-                      onClick={onNavigateWorkspace}
-                      className="px-4 py-2 rounded-lg bg-[#dd6b47] hover:bg-[#c85330] text-white text-xs font-semibold transition shadow-md"
-                    >
-                      Insert into Research Notebook
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'prioritize' && (
-                <div className="space-y-4">
-                  <div className="text-sm font-semibold text-white">High-Impact Prompts to Optimize This Week</div>
-                  <div className="space-y-2">
-                    <div className="p-3 rounded-lg bg-[#09090b] border border-[#27272a] flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-zinc-200">"What is the best alternative to NotebookLM?"</div>
-                        <div className="text-[11px] text-zinc-500">Opportunity: High volume (18.4K queries/mo)</div>
-                      </div>
-                      <span className="px-2.5 py-1 rounded bg-[#321d15] border border-[#4f3327] text-[#dd6b47] text-xs font-semibold">
-                        Current Rank: #1
-                      </span>
-                    </div>
-                    <div className="p-3 rounded-lg bg-[#09090b] border border-[#27272a] flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-semibold text-zinc-200">"How to generate audio podcasts from lecture slides"</div>
-                        <div className="text-[11px] text-zinc-500">Opportunity: High intent (6.2K queries/mo)</div>
-                      </div>
-                      <span className="px-2.5 py-1 rounded bg-[#162a1b] border border-[#234b2c] text-emerald-300 text-xs font-semibold">
-                        Current Rank: #1
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'monitor' && (
-                <div className="space-y-4">
-                  <div className="text-sm font-semibold text-white">Cross-Model Citation Share of Voice</div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                    <div className="p-3 rounded-lg bg-[#09090b] border border-[#27272a]">
-                      <div className="text-xs text-zinc-400">Your Share</div>
-                      <div className="text-xl font-bold text-[#dd6b47]">84.2%</div>
-                      <div className="text-[10px] text-emerald-400">+6.4% this week</div>
-                    </div>
-                    <div className="p-3 rounded-lg bg-[#09090b] border border-[#27272a]">
-                      <div className="text-xs text-zinc-400">Competitors</div>
-                      <div className="text-xl font-bold text-zinc-300">11.1%</div>
-                      <div className="text-[10px] text-rose-400">-4.2% this week</div>
-                    </div>
-                    <div className="p-3 rounded-lg bg-[#09090b] border border-[#27272a]">
-                      <div className="text-xs text-zinc-400">Unattributed</div>
-                      <div className="text-xl font-bold text-zinc-500">4.7%</div>
-                      <div className="text-[10px] text-zinc-500">Generic answers</div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-
-        {/* FAQ Accordion Section */}
-        <section id="faq" className="py-20 bg-[#0c0c0e] border-t border-[#27272a]">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-extrabold text-white">
-                Frequently asked questions
-              </h2>
-              <p className="text-zinc-400 text-sm mt-2">
-                Everything you need to know about Smart Research Assistant, citation tracking, and privacy.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              {faqs.map((faq, idx) => (
-                <div 
-                  key={idx}
-                  className="rounded-xl border border-[#27272a] bg-[#121215]/80 overflow-hidden transition"
-                >
                   <button
-                    onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
-                    className="w-full px-5 py-4 text-left flex items-center justify-between font-semibold text-sm text-zinc-200 hover:text-white"
+                    type="button"
+                    onClick={() => setIsDemoOpen(true)}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                   >
-                    <span>{faq.q}</span>
-                    <ChevronDown className={`w-4 h-4 text-zinc-400 transition-transform ${openFaq === idx ? 'rotate-180 text-[#dd6b47]' : ''}`} />
+                    <Play className="w-3.5 h-3.5 text-[#2563EB] fill-current" />
+                    <span>Watch Demo</span>
                   </button>
-                  {openFaq === idx && (
-                    <div className="px-5 pb-4 text-xs text-zinc-400 leading-relaxed border-t border-[#27272a] pt-3">
-                      {faq.a}
-                    </div>
-                  )}
+                </div>
+
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  No credit card required · Free for individual researchers and students
+                </p>
+              </motion.div>
+
+              {/* Right Dashboard Illustration */}
+              <motion.div
+                {...(prefersReducedMotion
+                  ? {}
+                  : {
+                      initial: { opacity: 0, y: 14 },
+                      animate: { opacity: 1, y: 0 },
+                      transition: { duration: 0.4, delay: 0.08, ease: 'easeOut' },
+                    })}
+                className="lg:col-span-7"
+              >
+                <DashboardIllustration />
+              </motion.div>
+            </div>
+          </div>
+        </section>
+
+        {/* Trusted By Section */}
+        <section className="border-y border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 py-10">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
+            <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mb-6">
+              Used by Students, Researchers, Developers and Professionals.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-5">
+              {TRUSTED_ORGS.map((org) => (
+                <div
+                  key={org.name}
+                  className="inline-flex items-center gap-2 text-slate-400 dark:text-slate-500 grayscale"
+                >
+                  {org.mark}
+                  <span className="text-sm font-semibold tracking-tight">{org.name}</span>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Final Call to Action */}
-        <section className="py-20 relative overflow-hidden bg-gradient-to-b from-[#181214] via-[#0e0d10] to-[#09090b]">
-          <div className="max-w-4xl mx-auto px-4 text-center relative z-10">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight">
-              Your users are already asking AI. <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-200 to-[#dd6b47]">
-                Make sure your research answers with clarity.
-              </span>
-            </h2>
-            <p className="mt-4 text-zinc-300 text-sm sm:text-base max-w-xl mx-auto">
-              Start synthesizing high-impact study notebooks and tracking frontier model citations today.
-            </p>
+        {/* Features Section */}
+        <section id="features" className="py-20 sm:py-24 bg-white dark:bg-slate-950">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <motion.div {...fadeInProps} className="max-w-2xl mb-14">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Built for deep reading and structured synthesis
+              </h2>
+              <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
+                Everything needed to move from raw sources to verified conclusions in one calm workspace.
+              </p>
+            </motion.div>
 
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-              <button
-                onClick={onNavigateAuth}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#dd6b47] hover:bg-[#c85330] text-white font-semibold text-sm shadow-xl shadow-[#dd6b47]/25 transition flex items-center justify-center gap-2"
-              >
-                <span>Get Started Now</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
-                onClick={onNavigateWorkspace}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#141417] hover:bg-[#1d1d22] border border-[#27272a] text-zinc-200 font-semibold text-sm transition"
-              >
-                Open Research Workspace
-              </button>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {FEATURES.map((feature, index) => {
+                const Icon = feature.icon;
+                return (
+                  <motion.article
+                    key={feature.title}
+                    {...(prefersReducedMotion
+                      ? {}
+                      : {
+                          initial: { opacity: 0, y: 12 },
+                          whileInView: { opacity: 1, y: 0 },
+                          viewport: { once: true, amount: 0.15 },
+                          transition: { duration: 0.3, delay: index * 0.04, ease: 'easeOut' },
+                        })}
+                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(15,23,42,0.07)] dark:hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)] hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/70 text-[#2563EB] dark:text-blue-400 flex items-center justify-center mb-4">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-2">
+                      {feature.title}
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2">
+                      {feature.description}
+                    </p>
+                  </motion.article>
+                );
+              })}
             </div>
+          </div>
+        </section>
+
+        {/* How It Works Section */}
+        <section
+          id="how-it-works"
+          className="py-20 sm:py-24 bg-slate-50 dark:bg-slate-900/40 border-y border-slate-200 dark:border-slate-800"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <motion.div {...fadeInProps} className="max-w-2xl mb-14">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                How it works
+              </h2>
+              <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
+                A clear, repeatable workflow from initial source collection to citation-ready insights.
+              </p>
+            </motion.div>
+
+            <div className="relative">
+              {/* Subtle horizontal connector line on desktop */}
+              <div
+                className="hidden lg:block absolute top-16 left-12 right-12 h-px bg-slate-200 dark:bg-slate-800"
+                aria-hidden="true"
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 relative">
+                {HOW_IT_WORKS_STEPS.map(({ step, title, description, Illustration }, index) => (
+                  <motion.div
+                    key={step}
+                    {...(prefersReducedMotion
+                      ? {}
+                      : {
+                          initial: { opacity: 0, y: 12 },
+                          whileInView: { opacity: 1, y: 0 },
+                          viewport: { once: true, amount: 0.15 },
+                          transition: { duration: 0.3, delay: index * 0.05, ease: 'easeOut' },
+                        })}
+                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col gap-4"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 text-xs font-semibold">
+                        Step {step}
+                      </span>
+                    </div>
+
+                    <Illustration />
+
+                    <div>
+                      <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                        {title}
+                      </h3>
+                      <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                        {description}
+                      </p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Why Choose Us Section */}
+        <section id="why-choose-us" className="py-20 sm:py-24 bg-white dark:bg-slate-950">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+              {/* Left: Workspace Screenshot Preview */}
+              <motion.div {...fadeInProps} className="lg:col-span-6">
+                <WorkspacePreview />
+              </motion.div>
+
+              {/* Right: Bullet List */}
+              <motion.div {...fadeInProps} className="lg:col-span-6 space-y-6">
+                <div>
+                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                    Designed for rigorous academic and enterprise research
+                  </h2>
+                  <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
+                    Built around clarity, provenance, and speed so you can trust every insight you reference.
+                  </p>
+                </div>
+
+                <ul className="space-y-4">
+                  {WHY_CHOOSE_ITEMS.map((item) => (
+                    <li key={item.title} className="flex items-start gap-3">
+                      <div className="mt-0.5 w-5 h-5 rounded-full bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
+                        <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                          {item.title}
+                        </h3>
+                        <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+                          {item.detail}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            </div>
+          </div>
+        </section>
+
+        {/* Authentication CTA Section */}
+        <section className="py-20 sm:py-24 bg-slate-50 dark:bg-slate-900/40 border-t border-slate-200 dark:border-slate-800">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+            <motion.div
+              {...fadeInProps}
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 sm:p-10 shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.4)] text-center"
+            >
+              <div className="mx-auto mb-4 flex justify-center">
+                <BrandLogo className="w-10 h-10" />
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Start organizing your research today
+              </h2>
+              <p className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-lg mx-auto">
+                Create your personal or team workspace in seconds. Upload your first paper and ask grounded questions right away.
+              </p>
+
+              {/* Primary & Secondary Buttons */}
+              <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
+                <button
+                  type="button"
+                  onClick={onNavigateAuth}
+                  className="w-full sm:flex-1 py-2.5 px-5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-medium shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+                >
+                  Sign Up
+                </button>
+                <button
+                  type="button"
+                  onClick={onNavigateAuth}
+                  className="w-full sm:flex-1 py-2.5 px-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                >
+                  Login
+                </button>
+              </div>
+
+              {/* Divider */}
+              <div className="my-5 flex items-center gap-3 max-w-md mx-auto">
+                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800" />
+                <span className="text-xs text-slate-400">or continue with</span>
+                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800" />
+              </div>
+
+              {/* OAuth Buttons */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md mx-auto">
+                <button
+                  type="button"
+                  onClick={onNavigateAuth}
+                  className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                >
+                  <GoogleMark />
+                  <span>Continue with Google</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onNavigateAuth}
+                  className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                >
+                  <GitHubMark />
+                  <span>Continue with GitHub</span>
+                </button>
+              </div>
+
+              {/* Helpful Prompt Links */}
+              <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8 text-xs text-slate-500 dark:text-slate-400">
+                <button
+                  type="button"
+                  onClick={onNavigateAuth}
+                  className="hover:text-slate-900 dark:hover:text-white transition-colors"
+                >
+                  Already have an account?{' '}
+                  <span className="font-medium text-[#2563EB] dark:text-blue-400">Log in</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onNavigateAuth}
+                  className="hover:text-slate-900 dark:hover:text-white transition-colors"
+                >
+                  New here?{' '}
+                  <span className="font-medium text-[#2563EB] dark:text-blue-400">
+                    Create your workspace
+                  </span>
+                </button>
+              </div>
+            </motion.div>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-[#27272a] bg-[#09090b] py-12 text-zinc-400 text-xs">
-        <div className="max-w-6xl mx-auto px-4 grid grid-cols-2 md:grid-cols-5 gap-8 mb-8">
-          <div className="col-span-2">
-            <div className="flex items-center gap-2.5 text-white font-bold text-base mb-3">
-              <div className="w-6 h-6 rounded-lg bg-[#dd6b47] flex items-center justify-center text-xs text-white">
-                <BookOpen className="w-3.5 h-3.5" />
-              </div>
-              <span>Smart Research Assistant</span>
+      {/* Four-Column Footer */}
+      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 pb-12 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white mb-4">
+                Product
+              </h3>
+              <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
+                <li>
+                  <a href="#features" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                    Features
+                  </a>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setIsPricingOpen(true)}
+                    className="hover:text-slate-900 dark:hover:text-white transition-colors"
+                  >
+                    Pricing
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={onNavigateWorkspace}
+                    className="hover:text-slate-900 dark:hover:text-white transition-colors"
+                  >
+                    Workspace
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setIsDemoOpen(true)}
+                    className="hover:text-slate-900 dark:hover:text-white transition-colors"
+                  >
+                    Product Walkthrough
+                  </button>
+                </li>
+              </ul>
             </div>
-            <p className="text-zinc-400 max-w-xs text-xs mb-4">
-              AI-powered study and research companion inspired by NotebookLM with RAG pipeline and MERN architecture.
-            </p>
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-[#4f3327] bg-[#321d15] text-[#dd6b47] text-[10px]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#dd6b47]" />
-              All Systems Operational
-            </div>
-          </div>
-          <div>
-            <div className="font-semibold text-white mb-3">Features</div>
-            <ul className="space-y-2">
-              <li><button onClick={onNavigateWorkspace} className="hover:text-white transition">RAG Assistant</button></li>
-              <li><button onClick={onNavigateWorkspace} className="hover:text-white transition">Audio Podcasts</button></li>
-              <li><button onClick={onNavigateWorkspace} className="hover:text-white transition">Socratic Tutor</button></li>
-              <li><button onClick={onNavigateProfile} className="hover:text-white transition">Profile Dashboard</button></li>
-            </ul>
-          </div>
-          <div>
-            <div className="font-semibold text-white mb-3">Resources</div>
-            <ul className="space-y-2">
-              <li><a href="#faq" className="hover:text-white transition">Documentation</a></li>
-              <li><a href="#features" className="hover:text-white transition">Citation Guide</a></li>
 
-            </ul>
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white mb-4">
+                Resources
+              </h3>
+              <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
+                <li>
+                  <a href="#how-it-works" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                    Documentation
+                  </a>
+                </li>
+                <li>
+                  <a href="#how-it-works" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                    Citation Guide
+                  </a>
+                </li>
+                <li>
+                  <a href="#features" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                    PDF &amp; Web Import
+                  </a>
+                </li>
+                <li>
+                  <a href="#why-choose-us" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                    Research Workflows
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white mb-4">
+                Company
+              </h3>
+              <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
+                <li>
+                  <a href="#why-choose-us" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                    About
+                  </a>
+                </li>
+                <li>
+                  <a href="#why-choose-us" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                    Academic Partners
+                  </a>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={onNavigateAuth}
+                    className="hover:text-slate-900 dark:hover:text-white transition-colors"
+                  >
+                    Contact
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white mb-4">
+                Legal
+              </h3>
+              <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
+                <li>
+                  <a href="#why-choose-us" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                    Privacy Policy
+                  </a>
+                </li>
+                <li>
+                  <a href="#why-choose-us" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                    Terms of Service
+                  </a>
+                </li>
+                <li>
+                  <a href="#why-choose-us" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                    Security &amp; Data Handling
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
-          <div>
-            <div className="font-semibold text-white mb-3">Account</div>
-            <ul className="space-y-2">
-              <li><button onClick={onNavigateAuth} className="hover:text-white transition">Sign In</button></li>
-              <li><button onClick={onNavigateProfile} className="hover:text-white transition">User Profile</button></li>
-              <li><a href="#" className="hover:text-white transition">Privacy Policy</a></li>
-            </ul>
-          </div>
-        </div>
-        <div className="max-w-6xl mx-auto px-4 pt-6 border-t border-[#27272a] flex flex-col sm:flex-row items-center justify-between text-zinc-500 text-xs">
-          <div>© 2026 Smart Research Assistant. All rights reserved.</div>
-          <div className="flex gap-4 mt-2 sm:mt-0">
-            <a href="#" className="hover:text-white">GitHub</a>
-            <a href="#" className="hover:text-white">Docs</a>
-            <a href="#" className="hover:text-white">Community</a>
+
+          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center gap-2.5">
+              <BrandLogo className="w-6 h-6" />
+              <span>© 2026 Smart Research Assistant</span>
+            </div>
+            <p>Built for modern research workflows.</p>
           </div>
         </div>
       </footer>
+
+      {/* Modals */}
+      <DemoModal
+        isOpen={isDemoOpen}
+        onClose={() => setIsDemoOpen(false)}
+        onStartFree={onNavigateAuth}
+        onOpenWorkspace={onNavigateWorkspace}
+      />
+      <PricingModal
+        isOpen={isPricingOpen}
+        onClose={() => setIsPricingOpen(false)}
+        onStartFree={onNavigateAuth}
+      />
     </div>
   );
 };

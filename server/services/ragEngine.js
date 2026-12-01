@@ -58,10 +58,20 @@ class LocalVectorSearch {
 
 export class RAGEngine {
   constructor(apiKey = process.env.GEMINI_API_KEY) {
-    this.apiKey = apiKey;
-    if (apiKey) {
-      this.genAI = new GoogleGenerativeAI(apiKey);
+    const cleanedKey = typeof apiKey === 'string' ? apiKey.trim() : '';
+    const isPlaceholder =
+      !cleanedKey ||
+      cleanedKey.includes('your_gemini') ||
+      cleanedKey.includes('<');
+
+    this.apiKey = isPlaceholder ? null : cleanedKey;
+    if (this.apiKey) {
+      this.genAI = new GoogleGenerativeAI(this.apiKey);
     }
+  }
+
+  hasApiKey() {
+    return Boolean(this.genAI && this.apiKey);
   }
 
   // Recursive character text chunker with overlap
@@ -137,13 +147,24 @@ Rules:
 Study Materials Context:
 ${formattedContext}`;
 
+    const historyText = conversationHistory
+      .slice(-6)
+      .map((m) => `${m.sender === 'user' ? 'User' : 'Assistant'}: ${m.text}`)
+      .join('\n');
+
     // Try Gemini API with multiple model fallbacks if key is configured
-    if (this.genAI && this.apiKey) {
-      const modelsToTry = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'];
+    if (this.hasApiKey()) {
+      const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
       for (const modelName of modelsToTry) {
         try {
           const model = this.genAI.getGenerativeModel({ model: modelName });
-          const prompt = `${systemPrompt}\n\nUser Question: ${query}`;
+          const prompt = [
+            systemPrompt,
+            historyText ? `Recent Conversation:\n${historyText}` : '',
+            `User Question: ${query}`,
+          ]
+            .filter(Boolean)
+            .join('\n\n');
           const result = await model.generateContent(prompt);
           const text = result.response.text();
           if (text && text.trim().length > 0) {
@@ -222,9 +243,9 @@ ${formattedContext}`;
     const selectedChunks = allChunks.slice(0, Math.min(allChunks.length, 6));
     const combinedText = selectedChunks.map(c => c.content).join('\n');
 
-    if (this.genAI && this.apiKey) {
+    if (this.hasApiKey()) {
       try {
-        const model = this.genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+        const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
         const prompt = `Generate a ${numQuestions}-question multiple choice quiz in JSON format based on the following study notes.
 Return ONLY valid JSON array with objects containing: 
 "id" (string), "question" (string), "options" (array of 4 strings), "correctAnswer" (number index 0-3), "explanation" (string), "difficulty" ("Easy"|"Medium"|"Hard").

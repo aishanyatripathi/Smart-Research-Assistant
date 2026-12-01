@@ -1,6 +1,15 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { isMongoConnected } from '../config/db.js';
+import {
+  ChatMessageModel,
+  FlashcardModel,
+  NotebookModel,
+  QuizModel,
+  SourceModel,
+  StudyRoomModel,
+} from '../models/ResearchModels.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -36,7 +45,7 @@ const initialData = {
       description: 'Convolutional neural networks, U-Net architecture, image segmentation & loss functions.',
       category: 'Machine Learning',
       updatedAt: new Date().toISOString(),
-      sourcesCount: 1
+      sourcesCount: 0
     }
   ],
   sources: [
@@ -98,6 +107,46 @@ Objectives and Key Features:
   ]
 };
 
+function stripMongoId(doc) {
+  if (!doc) return doc;
+  const { _id, ...rest } = doc;
+  return rest;
+}
+
+function applySM2(card, rating) {
+  // SuperMemo SM-2 Spaced Repetition Algorithm
+  // rating: 0 = Again, 1 = Hard, 2 = Good, 3 = Easy
+  const q = rating + 2;
+  let { interval, repetition, easeFactor } = card;
+
+  if (q >= 3) {
+    if (repetition === 0) {
+      interval = 1;
+    } else if (repetition === 1) {
+      interval = 6;
+    } else {
+      interval = Math.round(interval * easeFactor);
+    }
+    repetition += 1;
+  } else {
+    repetition = 0;
+    interval = 1;
+  }
+
+  easeFactor = easeFactor + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
+  if (easeFactor < 1.3) easeFactor = 1.3;
+
+  const nextDate = new Date();
+  nextDate.setDate(nextDate.getDate() + interval);
+
+  return {
+    interval,
+    repetition,
+    easeFactor,
+    dueDate: nextDate.toISOString(),
+  };
+}
+
 class DBStore {
   constructor() {
     this.data = this.loadData();
@@ -124,41 +173,79 @@ class DBStore {
     }
   }
 
-  getNotebooks() {
+  async seedMongoIfEmpty() {
+    if (!isMongoConnected()) return;
+    const notebookCount = await NotebookModel.countDocuments();
+    if (notebookCount > 0) return;
+
+    await NotebookModel.insertMany(initialData.notebooks);
+    await SourceModel.insertMany(initialData.sources);
+    await ChatMessageModel.insertMany(initialData.chats);
+    await StudyRoomModel.insertMany(initialData.studyRooms);
+    console.log('🌱 Seeded initial notebooks & sources into MongoDB');
+  }
+
+  async getNotebooks() {
+    if (isMongoConnected()) {
+      const docs = await NotebookModel.find().sort({ updatedAt: -1 }).lean();
+      return docs.map(stripMongoId);
+    }
     return this.data.notebooks;
   }
 
-  getNotebookById(id) {
-    return this.data.notebooks.find(n => n.id === id);
+  async getNotebookById(id) {
+    if (isMongoConnected()) {
+      const doc = await NotebookModel.findOne({ id }).lean();
+      return stripMongoId(doc);
+    }
+    return this.data.notebooks.find((n) => n.id === id);
   }
 
-  createNotebook(notebook) {
+  async createNotebook(notebook) {
     const newNb = {
       id: `nb-${Date.now()}`,
       updatedAt: new Date().toISOString(),
       sourcesCount: 0,
-      ...notebook
+      ...notebook,
     };
+
+    if (isMongoConnected()) {
+      await NotebookModel.create(newNb);
+      return newNb;
+    }
+
     this.data.notebooks.unshift(newNb);
     this.saveData();
     return newNb;
   }
 
-  getSources(notebookId) {
-    return this.data.sources.filter(s => s.notebookId === notebookId);
+  async getSources(notebookId) {
+    if (isMongoConnected()) {
+      const docs = await SourceModel.find({ notebookId }).lean();
+      return docs.map(stripMongoId);
+    }
+    return this.data.sources.filter((s) => s.notebookId === notebookId);
   }
 
-  addSource(source) {
+  async addSource(source) {
     const newSrc = {
       id: `src-${Date.now()}`,
       createdAt: new Date().toISOString(),
       active: true,
-      ...source
+      ...source,
     };
+
+    if (isMongoConnected()) {
+      await SourceModel.create(newSrc);
+      await NotebookModel.updateOne(
+        { id: source.notebookId },
+        { $inc: { sourcesCount: 1 }, $set: { updatedAt: new Date().toISOString() } }
+      );
+      return newSrc;
+    }
+
     this.data.sources.push(newSrc);
-    
-    // Update notebook source count
-    const nb = this.getNotebookById(source.notebookId);
+    const nb = this.data.notebooks.find((n) => n.id === source.notebookId);
     if (nb) {
       nb.sourcesCount = (nb.sourcesCount || 0) + 1;
       nb.updatedAt = new Date().toISOString();
@@ -167,8 +254,16 @@ class DBStore {
     return newSrc;
   }
 
-  toggleSource(sourceId) {
-    const src = this.data.sources.find(s => s.id === sourceId);
+  async toggleSource(sourceId) {
+    if (isMongoConnected()) {
+      const existing = await SourceModel.findOne({ id: sourceId });
+      if (!existing) return null;
+      existing.active = !existing.active;
+      await existing.save();
+      return stripMongoId(existing.toObject());
+    }
+
+    const src = this.data.sources.find((s) => s.id === sourceId);
     if (src) {
       src.active = !src.active;
       this.saveData();
@@ -176,11 +271,21 @@ class DBStore {
     return src;
   }
 
-  deleteSource(sourceId) {
-    const idx = this.data.sources.findIndex(s => s.id === sourceId);
+  async deleteSource(sourceId) {
+    if (isMongoConnected()) {
+      const deleted = await SourceModel.findOneAndDelete({ id: sourceId }).lean();
+      if (!deleted) return false;
+      await NotebookModel.updateOne(
+        { id: deleted.notebookId, sourcesCount: { $gt: 0 } },
+        { $inc: { sourcesCount: -1 }, $set: { updatedAt: new Date().toISOString() } }
+      );
+      return true;
+    }
+
+    const idx = this.data.sources.findIndex((s) => s.id === sourceId);
     if (idx !== -1) {
       const deleted = this.data.sources.splice(idx, 1)[0];
-      const nb = this.getNotebookById(deleted.notebookId);
+      const nb = this.data.notebooks.find((n) => n.id === deleted.notebookId);
       if (nb && nb.sourcesCount > 0) {
         nb.sourcesCount -= 1;
       }
@@ -190,94 +295,119 @@ class DBStore {
     return false;
   }
 
-  getChats(notebookId) {
-    return this.data.chats.filter(c => c.notebookId === notebookId);
+  async getChats(notebookId) {
+    if (isMongoConnected()) {
+      const docs = await ChatMessageModel.find({ notebookId }).sort({ timestamp: 1 }).lean();
+      return docs.map(stripMongoId);
+    }
+    return this.data.chats.filter((c) => c.notebookId === notebookId);
   }
 
-  addChat(chat) {
+  async addChat(chat) {
     const newChat = {
-      id: `chat-${Date.now()}`,
+      id: `chat-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       timestamp: new Date().toISOString(),
-      ...chat
+      ...chat,
     };
+
+    if (isMongoConnected()) {
+      await ChatMessageModel.create(newChat);
+      return newChat;
+    }
+
     this.data.chats.push(newChat);
     this.saveData();
     return newChat;
   }
 
-  getQuizzes(notebookId) {
-    return this.data.quizzes.filter(q => q.notebookId === notebookId);
+  async getQuizzes(notebookId) {
+    if (isMongoConnected()) {
+      const docs = await QuizModel.find({ notebookId }).sort({ createdAt: -1 }).lean();
+      return docs.map(stripMongoId);
+    }
+    return this.data.quizzes.filter((q) => q.notebookId === notebookId);
   }
 
-  saveQuiz(notebookId, quizData) {
+  async saveQuiz(notebookId, quizData) {
     const entry = {
       id: `qz-${Date.now()}`,
       notebookId,
       createdAt: new Date().toISOString(),
-      questions: quizData
+      questions: quizData,
     };
+
+    if (isMongoConnected()) {
+      await QuizModel.create(entry);
+      return entry;
+    }
+
     this.data.quizzes.unshift(entry);
     this.saveData();
     return entry;
   }
 
-  getFlashcards(notebookId) {
-    return this.data.flashcards.filter(f => f.notebookId === notebookId);
+  async getFlashcards(notebookId) {
+    if (isMongoConnected()) {
+      const docs = await FlashcardModel.find({ notebookId }).lean();
+      return docs.map(stripMongoId);
+    }
+    return this.data.flashcards.filter((f) => f.notebookId === notebookId);
   }
 
-  saveFlashcards(notebookId, cards) {
-    cards.forEach(card => {
-      card.notebookId = notebookId;
-      this.data.flashcards.push(card);
-    });
+  async saveFlashcards(notebookId, cards) {
+    const prepared = cards.map((card, idx) => ({
+      ...card,
+      id: card.id || `fc-${Date.now()}-${idx}`,
+      notebookId,
+    }));
+
+    if (isMongoConnected()) {
+      await FlashcardModel.insertMany(prepared);
+      return this.getFlashcards(notebookId);
+    }
+
+    prepared.forEach((card) => this.data.flashcards.push(card));
     this.saveData();
     return this.getFlashcards(notebookId);
   }
 
-  updateFlashcardSM2(cardId, rating) {
-    const card = this.data.flashcards.find(f => f.id === cardId);
-    if (!card) return null;
-
-    // SuperMemo SM-2 Spaced Repetition Algorithm
-    // rating: 0 = Again, 1 = Hard, 2 = Good, 3 = Easy
-    let q = rating + 2; // Map 0-3 to 2-5 quality scale
-    let { interval, repetition, easeFactor } = card;
-
-    if (q >= 3) {
-      if (repetition === 0) {
-        interval = 1;
-      } else if (repetition === 1) {
-        interval = 6;
-      } else {
-        interval = Math.round(interval * easeFactor);
-      }
-      repetition += 1;
-    } else {
-      repetition = 0;
-      interval = 1;
+  async updateFlashcardSM2(cardId, rating) {
+    if (isMongoConnected()) {
+      const card = await FlashcardModel.findOne({ id: cardId });
+      if (!card) return null;
+      const updatedFields = applySM2(card, rating);
+      Object.assign(card, updatedFields);
+      await card.save();
+      return stripMongoId(card.toObject());
     }
 
-    easeFactor = easeFactor + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
-    if (easeFactor < 1.3) easeFactor = 1.3;
-
-    card.interval = interval;
-    card.repetition = repetition;
-    card.easeFactor = easeFactor;
-    
-    const nextDate = new Date();
-    nextDate.setDate(nextDate.getDate() + interval);
-    card.dueDate = nextDate.toISOString();
-
+    const card = this.data.flashcards.find((f) => f.id === cardId);
+    if (!card) return null;
+    Object.assign(card, applySM2(card, rating));
     this.saveData();
     return card;
   }
 
-  getStudyRooms() {
+  async getStudyRooms() {
+    if (isMongoConnected()) {
+      const docs = await StudyRoomModel.find().lean();
+      return docs.map(stripMongoId);
+    }
     return this.data.studyRooms;
   }
 
-  joinStudyRoom(code, userName) {
-    const room = this.data.studyRooms.find(r => r.code === code || r.id === code);
+  async joinStudyRoom(code, userName) {
+    if (isMongoConnected()) {
+      const room = await StudyRoomModel.findOne({ $or: [{ code }, { id: code }] });
+      if (!room) return null;
+      if (userName && !room.participants.includes(userName)) {
+        room.participants.push(userName);
+        await room.save();
+      }
+      return stripMongoId(room.toObject());
+    }
+
+    const room = this.data.studyRooms.find((r) => r.code === code || r.id === code);
     if (room && userName && !room.participants.includes(userName)) {
       room.participants.push(userName);
       this.saveData();
